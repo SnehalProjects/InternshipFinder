@@ -22,6 +22,8 @@ interface MatchDetailProps {
     radarData: { subject: string; score: number; fullMark: number }[]
     matchingSkills: string[]
     missingSkills: string[]
+    bonusSkills?: string[]
+    insight?: string
   }
 }
 
@@ -110,8 +112,12 @@ export function MatchDetailPanel({ match }: MatchDetailProps) {
                </RadarChart>
              </ResponsiveContainer>
           </div>
-          <div className="text-center mt-4">
-             <p className="text-xs text-text-muted">High scores in Semantic Match indicate strong resonance with job requirements.</p>
+          <div className="text-center mt-4 space-y-2">
+             {match.insight ? (
+               <p className="text-xs text-text-muted text-left leading-relaxed">💡 {match.insight}</p>
+             ) : (
+               <p className="text-xs text-text-muted">High scores in Semantic Match indicate strong resonance with job requirements.</p>
+             )}
           </div>
         </GlassCard>
 
@@ -151,6 +157,18 @@ export function MatchDetailPanel({ match }: MatchDetailProps) {
                     ))}
                  </div>
               </div>
+              {match.bonusSkills && match.bonusSkills.length > 0 && (
+              <div className="space-y-4 md:col-span-2">
+                 <div className="flex items-center gap-2 text-xs font-bold text-text-muted uppercase tracking-wider mb-2">
+                    Bonus strengths
+                 </div>
+                 <div className="flex flex-wrap gap-3">
+                    {match.bonusSkills.map((skill, i) => (
+                       <SkillPill key={i} skill={skill} level="strong" matchCount={0} />
+                    ))}
+                 </div>
+              </div>
+              )}
            </div>
         </GlassCard>
       </div>

@@ -1,7 +1,7 @@
 'use client'
 
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Lock, LogIn, Github, Mail, Globe } from 'lucide-react'
+import { X, Globe } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 

@@ -45,11 +45,20 @@ export function ResumeUpload() {
     setError(null)
     if (!selectedFile) return
     
-    if (selectedFile.type !== 'application/pdf') {
-       setError("Please upload a PDF file.")
+    const allowedMimeTypes = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ]
+
+    const allowedExtensions = ['pdf', 'doc', 'docx']
+    const extension = selectedFile.name.split('.').pop()?.toLowerCase() || ''
+
+    if ((!selectedFile.type || !allowedMimeTypes.includes(selectedFile.type)) && !allowedExtensions.includes(extension)) {
+       setError("Please upload a PDF or Word document (DOC/DOCX).")
        return
     }
-    
+
     if (selectedFile.size > 5 * 1024 * 1024) {
        setError("File size exceeds 5MB limit.")
        return
@@ -68,8 +77,8 @@ export function ResumeUpload() {
 
   const handleAnalyze = async () => {
     if (!file && !text) return
-    const userId = user?.id || sessionId
-    if (!userId) {
+    const userId = user?.id ?? null
+    if (!userId && !sessionId) {
        setError("Session error. Please refresh.")
        return
     }
@@ -84,7 +93,8 @@ export function ResumeUpload() {
       if (file) {
         setProcessingStep(0) // "Extracting text" logic starts
         const fileExt = file.name.split('.').pop()
-        filePath = `${userId}/${Math.random()}.${fileExt}`
+        const ownerPrefix = userId ?? `guest/${sessionId}`
+        filePath = `${ownerPrefix}/${crypto.randomUUID()}.${fileExt}`
         
         const { error: uploadError } = await supabase.storage
           .from('resumes')
@@ -96,7 +106,8 @@ export function ResumeUpload() {
         // For now, let's assume we create a mini-PDF or just send text
         // Actually, the API expects filePath. Let's create a text-file if it's text.
         const blob = new Blob([text], { type: 'text/plain' })
-        filePath = `${userId}/${Math.random()}.txt`
+        const ownerPrefix = userId ?? `guest/${sessionId}`
+        filePath = `${ownerPrefix}/${crypto.randomUUID()}.txt`
         const { error: uploadError } = await supabase.storage
           .from('resumes')
           .upload(filePath, blob, { upsert: true })
@@ -110,12 +121,21 @@ export function ResumeUpload() {
       const res = await fetch('/api/resume/process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, filePath })
+        body: JSON.stringify({ userId, sessionId, filePath })
       })
 
       if (!res.ok) {
-        const errorData = await res.json()
-        throw new Error(errorData.error || "Processing failed")
+        let errorMessage = 'Processing failed'
+        const resText = await res.text() // read once
+        if (resText) {
+          try {
+            const errorData = JSON.parse(resText)
+            errorMessage = errorData?.error || errorMessage
+          } catch (jsonErr) {
+            errorMessage = resText
+          }
+        }
+        throw new Error(errorMessage)
       }
 
       setProcessingStep(3) // Final step
@@ -125,8 +145,9 @@ export function ResumeUpload() {
         router.push('/dashboard')
       }, 1000)
 
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unexpected error while processing your resume.'
+      setError(message)
       setIsProcessing(false)
     }
   }
@@ -186,7 +207,7 @@ export function ResumeUpload() {
                   ref={fileInputRef} 
                   onChange={handleFileChange} 
                   className="sr-only" 
-                  accept=".pdf"
+                  accept=".pdf,.doc,.docx"
                 />
                 
                 <div className="relative mb-6">
@@ -209,7 +230,7 @@ export function ResumeUpload() {
                       {(file.size / 1024 / 1024).toFixed(2)} MB • Ready to analyze
                     </span>
                   ) : (
-                    "or click to browse from your computer (PDF only, max 5MB)"
+                    "or click to browse from your computer (PDF/DOC/DOCX only, max 5MB)"
                   )}
                 </p>
 

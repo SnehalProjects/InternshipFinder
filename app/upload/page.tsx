@@ -1,7 +1,6 @@
 import { Navbar } from '@/components/landing/Navbar'
 import { ResumeUpload } from '@/components/ResumeUpload'
 import { GuestBanner } from '@/components/ui/GuestBanner'
-import { TiltCard } from '@/components/ui/TiltCard'
 
 export const metadata = {
   title: 'Upload Resume | InternIQ',
@@ -31,9 +30,9 @@ export default function UploadPage() {
             </p>
           </div>
           
-          <TiltCard className="w-full max-w-2xl">
+          <div className="w-full max-w-2xl bg-black/20 rounded-3xl p-6 border border-white/5">
             <ResumeUpload />
-          </TiltCard>
+          </div>
         </div>
       </div>
 

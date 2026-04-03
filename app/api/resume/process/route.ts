@@ -1,71 +1,186 @@
-import { createClient } from '@supabase/supabase-js'
+﻿import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
-import { extractTextFromPDF } from '@/lib/pdf-parser'
-import { extractSkillsFromResume } from '@/lib/claude'
-import { generateEmbedding, computeSkillGaps } from '@/lib/embeddings'
+import { extractResumeText } from '@/lib/pdf-parser'
+import { extractSkillsFromText } from '@/lib/local/extract-skills'
+import { predictRole } from '@/lib/local/predict-role'
+import { buildMatchAnalyses, buildRoadmap, type InternshipRow } from '@/lib/local/match-analysis'
+import { getEmbedding } from '@/lib/local/minilm'
+import { computeSkillGaps } from '@/lib/embeddings'
+import { parsePgVector } from '@/lib/vector-utils'
+import { rankInternshipsHybrid, type InternshipDbRow } from '@/lib/internship-hybrid-match'
 
 const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
+const INTERNSHIP_FETCH_LIMIT = 500
+const MATCH_ROWS_INSERT = 10
+const ANALYSIS_TOP = 5
+
 export async function POST(req: NextRequest) {
-    const { userId, filePath } = await req.json()
+  try {
+    const { userId, sessionId, filePath } = await req.json()
 
-    // 1. Download the PDF from Supabase Storage
-    const { data: fileData, error: dlError } = await supabase.storage
-        .from('resumes').download(filePath)
-    if (dlError) return NextResponse.json({ error: dlError.message }, { status: 500 })
-
-    // 2. Parse text contents (handle PDF vs TXT)
-    const buffer = Buffer.from(await fileData.arrayBuffer())
-    let resumeText = ''
-    
-    if (filePath.endsWith('.pdf')) {
-        resumeText = await extractTextFromPDF(buffer)
-    } else {
-        resumeText = buffer.toString('utf8')
+    if (!filePath) {
+      return NextResponse.json({ error: 'filePath is required' }, { status: 400 })
     }
 
-    // 3. Claude extracts skills
-    const extracted = await extractSkillsFromResume(resumeText)
+    const { data: fileData, error: dlError } = await supabase.storage
+      .from('resumes')
+      .download(filePath)
+    if (dlError || !fileData) {
+      return NextResponse.json({ error: dlError?.message || 'File download failed' }, { status: 500 })
+    }
 
-    // 4. Generate embedding
+    const buffer = Buffer.from(await fileData.arrayBuffer())
+    const baseName = filePath.split('/').pop() || 'resume.pdf'
+
+    let resumeText: string
+    try {
+      resumeText = await extractResumeText(buffer, baseName)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Failed to read resume file.'
+      return NextResponse.json({ error: msg }, { status: 500 })
+    }
+
+    const extracted = await extractSkillsFromText(resumeText)
+    const role = predictRole(extracted.skills)
     const embeddingInput = [...extracted.skills, ...extracted.domains].join(' ')
-    const embedding = await generateEmbedding(embeddingInput)
+    const embedding = await getEmbedding(embeddingInput)
 
-    // 5. Save to profiles (Upsert for guests/users)
-    const { error: upsertErr } = await supabase.from('profiles').upsert({
-        id: userId,
+    const effectiveUserId = userId ?? null
+
+    const { data: internshipRowsRaw, error: internErr } = await supabase
+      .from('internships')
+      .select('id, title, company, location, required_skills, description, embedding')
+      .limit(INTERNSHIP_FETCH_LIMIT)
+
+    if (internErr) {
+      return NextResponse.json({ error: internErr.message }, { status: 500 })
+    }
+
+    const pool = (internshipRowsRaw ?? []) as InternshipDbRow[]
+    const ranked = rankInternshipsHybrid(pool, extracted.skills, embedding, {
+      limit: Math.max(MATCH_ROWS_INSERT, ANALYSIS_TOP + 5),
+      vectorWeight: 0.45,
+    })
+
+    const topForDb = ranked.slice(0, MATCH_ROWS_INSERT)
+    const topForAnalysis = ranked.slice(0, ANALYSIS_TOP)
+
+    const embMap = new Map<string, number[]>()
+    for (const r of topForAnalysis) {
+      const p = parsePgVector(r.embedding)
+      if (p?.length) embMap.set(String(r.id), p)
+    }
+
+    const internshipRows: InternshipRow[] = topForAnalysis.map((r) => ({
+      id: String(r.id),
+      title: r.title ?? '',
+      company: r.company ?? '',
+      location: r.location ?? null,
+      required_skills: r.normalizedRequired,
+      description: r.description ?? null,
+      similarity: r.hybridScore,
+    }))
+
+    let analyses = buildMatchAnalyses(extracted.skills, internshipRows, embedding, embMap).sort(
+      (a, b) => b.overall_pct - a.overall_pct
+    )
+    const topAnalyses = analyses.slice(0, ANALYSIS_TOP)
+    const first = topAnalyses[0]
+    const roadmap = buildRoadmap(first?.missing_skills ?? [], first?.title ?? 'this internship')
+    analyses = topAnalyses
+
+    const analysisPayload = {
+      detected_role: role.predicted_role,
+      confidence: role.confidence,
+      alternate_roles: role.alternate_roles,
+      summary: extracted.summary,
+      skills: extracted.skills,
+      domains: extracted.domains,
+      experience_level: extracted.experience_level,
+      matches: analyses,
+      roadmap,
+    }
+
+    if (effectiveUserId) {
+      const { error: profileErr } = await supabase.from('profiles').upsert({
+        id: effectiveUserId,
         skills: extracted.skills,
         experience_level: extracted.experience_level,
         resume_text: resumeText,
         resume_embedding: embedding,
+        predicted_role: role.predicted_role,
+        resume_summary: extracted.summary,
+        role_confidence: role.confidence,
+        alternate_roles: role.alternate_roles,
+        analysis_payload: analysisPayload,
         updated_at: new Date().toISOString(),
-    })
-    if (upsertErr) return NextResponse.json({ error: upsertErr.message }, { status: 500 })
+      })
+      if (profileErr) {
+        return NextResponse.json({ error: profileErr.message }, { status: 500 })
+      }
+    } else {
+      const { error: resumeErr } = await supabase.from('resumes').insert({
+        session_id: sessionId ?? null,
+        is_guest: true,
+        user_id: null,
+        resume_text: resumeText,
+        resume_embedding: embedding,
+        skills: extracted.skills,
+        experience_level: extracted.experience_level,
+        predicted_role: role.predicted_role,
+        resume_summary: extracted.summary,
+        role_confidence: role.confidence,
+        alternate_roles: role.alternate_roles,
+        analysis_payload: analysisPayload,
+        created_at: new Date().toISOString(),
+      })
+      if (resumeErr) {
+        return NextResponse.json({ error: resumeErr.message }, { status: 500 })
+      }
+    }
 
-    // 6. Find matching internships via pgvector RPC
-    const { data: matches, error: matchErr } = await supabase.rpc('match_internships', {
-        query_embedding: embedding,
-        match_threshold: 0.4,
-        match_count: 10,
-    })
-    if (matchErr) return NextResponse.json({ error: matchErr.message }, { status: 500 })
+    if (effectiveUserId) {
+      await supabase.from('matches').delete().eq('user_id', effectiveUserId)
+    } else if (sessionId) {
+      await supabase.from('matches').delete().eq('session_id', sessionId)
+    }
 
-    // 7. Compute skill gaps + store matches
-    await supabase.from('matches').delete().eq('user_id', userId)
-    const rows = matches.map((m: any) => ({
-        user_id: userId,
-        internship_id: m.id,
-        similarity_score: m.similarity,
-        skill_gaps: computeSkillGaps(extracted.skills, m.required_skills ?? []),
+    const matchRows = topForDb.map((r) => ({
+      user_id: effectiveUserId,
+      session_id: effectiveUserId ? null : sessionId,
+      internship_id: r.id,
+      similarity_score: r.hybridScore,
+      skill_gaps: computeSkillGaps(extracted.skills ?? [], r.normalizedRequired),
     }))
-    await supabase.from('matches').insert(rows)
+
+    if (matchRows.length > 0) {
+      const { error: rowsErr } = await supabase.from('matches').insert(matchRows)
+      if (rowsErr) {
+        return NextResponse.json({ error: rowsErr.message }, { status: 500 })
+      }
+    }
 
     return NextResponse.json({
-        success: true,
-        skills: extracted.skills,
-        matches_count: matches.length,
+      success: true,
+      detected_role: role.predicted_role,
+      confidence: role.confidence,
+      alternate_roles: role.alternate_roles,
+      summary: extracted.summary,
+      skills: extracted.skills,
+      experience_level: extracted.experience_level,
+      domains: extracted.domains,
+      matches_count: topForDb.length,
+      analysis: {
+        matches: analyses,
+        roadmap,
+      },
     })
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unexpected server error'
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
 }

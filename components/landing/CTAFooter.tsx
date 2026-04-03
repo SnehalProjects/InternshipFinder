@@ -1,10 +1,12 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { FileUp, Globe, Users, Share2, Mail } from 'lucide-react'
 
 export function CTAFooter() {
+  const router = useRouter()
   return (
     <footer className="py-24 relative overflow-hidden bg-background">
       {/* Decorative Glows */}
@@ -23,7 +25,10 @@ export function CTAFooter() {
             Join 5,000+ students landing internships at top companies using our AI skill matching system.
           </p>
           
-          <Button className="h-16 px-12 bg-primary hover:bg-primary/80 text-white rounded-full text-xl shadow-[0_0_40px_rgba(108,99,255,0.4)] group">
+          <Button
+            onClick={() => router.push('/upload')}
+            className="h-16 px-12 bg-primary hover:bg-primary/80 text-white rounded-full text-xl shadow-[0_0_40px_rgba(108,99,255,0.4)] group"
+          >
              <FileUp className="mr-3 w-6 h-6 group-hover:bounce" />
              Upload Your Resume →
           </Button>

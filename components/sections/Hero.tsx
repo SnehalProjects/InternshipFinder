@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { ArrowRight, Sparkles } from 'lucide-react'
 import { AuthModal } from '../ui/AuthModal'
 
 export function Hero() {
+  const router = useRouter()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [isAuthOpen, setIsAuthOpen] = useState(false)
 
@@ -186,7 +188,10 @@ export function Hero() {
           className="flex flex-col md:flex-row items-center justify-center gap-6"
         >
            <Button 
-            onClick={() => window.location.href = '/upload'}
+            onClick={(e) => {
+              e.preventDefault()
+              router.push('/upload')
+            }}
             size="lg" 
             className="h-16 px-10 bg-primary hover:bg-primary/80 text-white rounded-2xl text-lg font-bold shadow-[0_20px_50px_rgba(108,99,255,0.3)] transition-all transform hover:scale-105 active:scale-95"
            >

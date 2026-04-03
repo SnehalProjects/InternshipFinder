@@ -4,8 +4,11 @@ import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Hero3D } from './Hero3D'
 import { Sparkles, ArrowRight } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 
 export function Hero() {
+  const router = useRouter()
+
   return (
     <section className="relative h-screen flex items-center justify-center overflow-hidden">
       <Hero3D />
@@ -49,11 +52,11 @@ export function Hero() {
           transition={{ duration: 0.8, delay: 0.6 }}
           className="flex flex-col md:flex-row items-center justify-center gap-4"
         >
-          <Button size="lg" className="h-14 px-8 bg-primary hover:bg-primary/80 text-white rounded-full text-lg shadow-[0_0_30px_rgba(108,99,255,0.4)] transition-all transform hover:scale-105">
+          <Button size="lg" onClick={() => router.push('/upload')} className="h-14 px-8 bg-primary hover:bg-primary/80 text-white rounded-full text-lg shadow-[0_0_30px_rgba(108,99,255,0.4)] transition-all transform hover:scale-105">
             Analyze My Resume
             <ArrowRight className="ml-2 w-5 h-5" />
           </Button>
-          <Button variant="ghost" size="lg" className="h-14 px-8 text-text-primary rounded-full hover:bg-white/5">
+          <Button variant="ghost" size="lg" onClick={() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })} className="h-14 px-8 text-text-primary rounded-full hover:bg-white/5">
             See how it works ↓
           </Button>
         </motion.div>
