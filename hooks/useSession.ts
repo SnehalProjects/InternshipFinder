@@ -6,6 +6,7 @@ import { createBrowserClient } from '@supabase/ssr'
 export function useSession() {
     const [sessionId, setSessionId] = useState<string | null>(null)
     const [user, setUser] = useState<any>(null)
+    const [loading, setLoading] = useState(true)
     const supabase = createBrowserClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -14,13 +15,19 @@ export function useSession() {
     useEffect(() => {
         // Handle User Session (Auth)
         const getSession = async () => {
-            const { data: { session } } = await supabase.auth.getSession()
-            setUser(session?.user ?? null)
+            setLoading(true)
+            try {
+                const { data: { session } } = await supabase.auth.getSession()
+                setUser(session?.user ?? null)
+            } finally {
+                setLoading(false)
+            }
         }
         getSession()
 
         const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
             setUser(session?.user ?? null)
+            setLoading(false)
         })
 
         // Handle Guest Session (ID)
@@ -38,13 +45,15 @@ export function useSession() {
 
     const signOut = async () => {
         await supabase.auth.signOut()
-        window.location.assign('/')
+        setUser(null)
+        window.location.href = '/'
     }
 
     return {
         user,
         sessionId,
         isGuest,
+        loading,
         signOut,
     }
 }

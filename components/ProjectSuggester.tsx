@@ -6,8 +6,6 @@ import { GlassCard } from '@/components/ui/GlassCard'
 import { Button } from '@/components/ui/button'
 import { SkillPill } from '@/components/ui/SkillPill'
 import { clsx } from 'clsx'
-import { useSession } from '@/hooks/useSession'
-import { AuthModal } from '@/components/ui/AuthModal'
 
 type Suggestion = {
   id: string
@@ -27,13 +25,11 @@ export function ProjectSuggester({
   gapAnalysisId: string
   skillGaps: string[]
 }) {
-  const { isGuest } = useSession()
   // Hide entirely if there are no gaps
   const hasGaps = (skillGaps ?? []).length > 0
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
-  const [isAuthOpen, setIsAuthOpen] = useState(false)
 
   const supabase = useMemo(
     () =>
@@ -69,10 +65,6 @@ export function ProjectSuggester({
   }, [gapAnalysisId, hasGaps, supabase])
 
   async function handleSuggest() {
-    if (isGuest) {
-      setIsAuthOpen(true)
-      return
-    }
     setError(null)
     setLoading(true)
     try {
@@ -118,12 +110,6 @@ export function ProjectSuggester({
 
   return (
     <div className="space-y-4">
-      <AuthModal 
-        isOpen={isAuthOpen} 
-        onClose={() => setIsAuthOpen(false)} 
-        initialMode="signin"
-        nextPath="/dashboard"
-      />
       {!suggestions.length ? (
         <div className="flex items-center justify-between">
           <div>

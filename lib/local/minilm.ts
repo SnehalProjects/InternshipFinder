@@ -1,49 +1,46 @@
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY
+import { env, pipeline } from '@xenova/transformers'
 
-/** 
- * Single text -> 384-d L2-normalized sentence embedding.
- * Using OpenAI text-embedding-3-small with fixed dimensions to match database schema (384).
- */
-export async function getEmbedding(text: string): Promise<number[]> {
-  const t = text.trim() || 'internship candidate'
-  
-  if (!OPENAI_API_KEY) {
-    throw new Error('OPENAI_API_KEY is not configured in environment variables.')
+export const MINILM_DIM = 384
+const MODEL_ID = 'Xenova/all-MiniLM-L6-v2'
+
+env.allowLocalModels = false
+
+type Extractor = Awaited<ReturnType<typeof pipeline<'feature-extraction'>>>
+
+let extractorPromise: Promise<Extractor> | null = null
+
+function getExtractor(): Promise<Extractor> {
+  if (!extractorPromise) {
+    extractorPromise = pipeline('feature-extraction', MODEL_ID) as Promise<Extractor>
   }
-
-  const response = await fetch('https://api.openai.com/v1/embeddings', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${OPENAI_API_KEY}`
-    },
-    body: JSON.stringify({
-      input: t,
-      model: 'text-embedding-3-small',
-      dimensions: 384
-    })
-  })
-
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({}))
-    throw new Error(`OpenAI Embedding Error: ${err?.error?.message || response.statusText}`)
-  }
-
-  const result = await response.json()
-  return result.data[0].embedding
+  return extractorPromise
 }
 
-/** 
- * Batch embed of catalog strings.
- * Note: skillEmbeddingsCache will handle session-level caching.
- */
+function tensorToVector(output: { data: Float32Array | Float64Array }): number[] {
+  return Array.from(output.data) as number[]
+}
+
+/** Single text → 384-d L2-normalized sentence embedding (MiniLM). */
+export async function getEmbedding(text: string): Promise<number[]> {
+  const t = text.trim() || 'internship candidate'
+  const extractor = await getExtractor()
+  const out = await extractor(t, { pooling: 'mean', normalize: true })
+  return tensorToVector(out as { data: Float32Array })
+}
+
+let skillEmbeddingsCache: Map<string, number[]> | null = null
+
+/** One-time embed of catalog strings (cached for process lifetime). */
 export async function getSkillEmbeddingMap(catalog: string[]): Promise<Map<string, number[]>> {
-  const map = new Map<string, number[]>()
-  // In a real production app, we'd batch these in one OpenAI call.
-  // For simplicity and to maintain compatibility with the existing loop:
-  for (const skill of catalog) {
-    const emb = await getEmbedding(skill)
-    map.set(skill, emb)
+  if (skillEmbeddingsCache && skillEmbeddingsCache.size === catalog.length) {
+    return skillEmbeddingsCache
   }
+  const extractor = await getExtractor()
+  const map = new Map<string, number[]>()
+  for (const skill of catalog) {
+    const out = await extractor(skill, { pooling: 'mean', normalize: true })
+    map.set(skill, tensorToVector(out as { data: Float32Array }))
+  }
+  skillEmbeddingsCache = map
   return map
 }

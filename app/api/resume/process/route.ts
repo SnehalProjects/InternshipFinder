@@ -20,17 +20,7 @@ const ANALYSIS_TOP = 5
 
 export async function POST(req: NextRequest) {
   try {
-    // 1. Check for missing environment variables
-    const checkKeys = ['SUPABASE_SERVICE_ROLE_KEY', 'OPENAI_API_KEY', 'GROQ_API_KEY']
-    for (const key of checkKeys) {
-      if (!process.env[key]) {
-        console.error(`Missing Environment Variable: ${key}`)
-        return NextResponse.json({ error: `Environment Error: ${key} is not configured.` }, { status: 400 })
-      }
-    }
-
     const { userId, sessionId, filePath } = await req.json()
-    console.log(`Processing Resume: ${filePath} (User: ${userId}, Session: ${sessionId})`)
 
     if (!filePath) {
       return NextResponse.json({ error: 'filePath is required' }, { status: 400 })

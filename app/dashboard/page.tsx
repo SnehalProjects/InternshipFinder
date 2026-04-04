@@ -12,11 +12,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Loader2 } from 'lucide-react'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { Button } from '@/components/ui/button'
-import { SkillPill } from '@/components/ui/SkillPill'
-import { User, Sparkles, Mic, Route } from 'lucide-react'
 import { AuthModal } from '@/components/ui/AuthModal'
+import { SkillPill } from '@/components/ui/SkillPill'
+import { User, Sparkles, Mic } from 'lucide-react'
 import { ProjectSuggester } from '@/components/ProjectSuggester'
-import { useRouter } from 'next/navigation'
 
 type AnalysisMatch = {
   internship_id: string
@@ -46,7 +45,6 @@ function candidateNarrativeOnly(summary: string): string {
 
 export default function DashboardPage() {
   const { user, sessionId, isGuest } = useSession()
-  const router = useRouter()
   const [matches, setMatches] = useState<any[]>([])
   const [profile, setProfile] = useState<any>(null)
   const [loading, setLoading] = useState(true)
@@ -297,12 +295,6 @@ export default function DashboardPage() {
 
               {selectedMatch && (
                 <GlassCard className="border-primary/10">
-                  <AuthModal 
-                    isOpen={isAuthOpen} 
-                    onClose={() => setIsAuthOpen(false)} 
-                    initialMode="signin"
-                    nextPath="/dashboard"
-                  />
                   <h4 className="text-sm font-bold uppercase tracking-widest text-text-muted mb-2">
                     Learning roadmap
                   </h4>
@@ -312,7 +304,6 @@ export default function DashboardPage() {
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <Button 
-                      className="rounded-xl font-bold"
                       onClick={() => {
                         if (isGuest) {
                           setIsAuthOpen(true)
@@ -320,26 +311,24 @@ export default function DashboardPage() {
                           const qs = new URLSearchParams({
                             role: selectedMatch.role,
                             company: selectedMatch.company,
-                          })
-                          router.push(`/roadmap/${selectedMatch.id}?${qs.toString()}`)
+                          }).toString()
+                          window.location.assign(`/roadmap/${selectedMatch.id}?${qs}`)
                         }
                       }}
+                      className="rounded-xl font-bold"
                     >
                       Open roadmap →
                     </Button>
-                    <Button 
-                      variant="outline" 
-                      className="rounded-xl font-bold border-white/15"
-                      onClick={() => {
+                    <Button asChild variant="outline" className="rounded-xl font-bold border-white/15">
+                      <Link href={`/interview/${selectedMatch.id}`} onClick={(e) => {
                         if (isGuest) {
+                          e.preventDefault()
                           setIsAuthOpen(true)
-                        } else {
-                          router.push(`/interview/${selectedMatch.id}`)
                         }
-                      }}
-                    >
-                      <Mic className="mr-2 w-4 h-4" />
-                      Mock interview
+                      }}>
+                        <Mic className="mr-2 w-4 h-4" />
+                        Mock interview
+                      </Link>
                     </Button>
                   </div>
                 </GlassCard>

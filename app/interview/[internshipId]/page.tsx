@@ -2,13 +2,12 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useRouter, useParams } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { Navbar } from '@/components/landing/Navbar'
 import { MockInterviewer } from '@/components/MockInterviewer'
 import { Button } from '@/components/ui/button'
 import { useSession } from '@/hooks/useSession'
-import { useRouter } from 'next/navigation'
 
 type AnalysisMatch = {
   internship_id: string
@@ -65,16 +64,7 @@ function buildSkillsList(
 }
 
 function InterviewPageInner() {
-  const { user, sessionId, isGuest } = useSession()
-  const router = useRouter()
   const params = useParams()
-
-  useEffect(() => {
-    if (isGuest) {
-      router.push('/')
-    }
-  }, [isGuest, router])
-
   const internshipId =
     typeof params?.internshipId === 'string'
       ? params.internshipId
@@ -82,7 +72,15 @@ function InterviewPageInner() {
         ? params.internshipId[0]
         : ''
 
+  const { user, sessionId, isGuest, loading: authLoading } = useSession()
   const userId = user?.id || sessionId
+  const router = useRouter()
+
+  useEffect(() => {
+    if (!authLoading && isGuest) {
+      router.replace('/dashboard')
+    }
+  }, [isGuest, authLoading, router])
 
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
@@ -182,12 +180,12 @@ function InterviewPageInner() {
     )
   }
 
-  if (!userId) {
+  if (authLoading || isGuest) {
     return (
       <main className="min-h-screen bg-background pt-28 px-6 flex flex-col items-center justify-center gap-4">
         <Navbar />
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        <p className="text-sm text-text-muted">Preparing your session…</p>
+        <p className="text-sm text-text-muted">Checking access…</p>
       </main>
     )
   }

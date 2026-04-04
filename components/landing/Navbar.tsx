@@ -66,22 +66,17 @@ export function Navbar() {
             </Button>
           </>
         ) : (
-          <div className="flex items-center gap-4">
-            <div className="hidden lg:flex flex-col items-end">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-primary/60">Account</span>
-              <span className="text-sm text-text-primary font-medium max-w-[150px] truncate" title={user?.email ?? undefined}>
-                {user?.email}
-              </span>
-            </div>
-            <div className="h-8 w-px bg-white/10 hidden lg:block" />
-            <Button asChild variant="ghost" className="text-text-muted hover:text-text-primary px-3">
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:block text-sm text-text-muted max-w-[160px] truncate" title={user?.email ?? undefined}>
+              {user?.email}
+            </span>
+            <Button asChild variant="outline" className="border-primary/30">
               <Link href="/dashboard">Dashboard</Link>
             </Button>
             <Button 
-              variant="outline" 
-              size="sm"
+              variant="ghost" 
+              className="text-text-muted hover:text-danger hover:bg-danger/5 border-danger/20 text-danger hover:border-danger/40 rounded-xl px-4"
               onClick={signOut}
-              className="border-danger/20 text-danger hover:bg-danger/10 hover:border-danger/40 rounded-xl px-4"
             >
               Sign Out
             </Button>
