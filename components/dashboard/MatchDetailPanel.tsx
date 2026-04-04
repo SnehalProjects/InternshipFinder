@@ -1,10 +1,11 @@
 'use client'
 
+import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, ResponsiveContainer, Tooltip } from 'recharts'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { Button } from '@/components/ui/button'
-import { ExternalLink, MapPin, DollarSign, Clock, CheckCircle2, XCircle, Route } from 'lucide-react'
+import { ExternalLink, MapPin, DollarSign, Clock, CheckCircle2, XCircle, Route, Mic } from 'lucide-react'
 import { Match } from './MatchSidebar'
 import { cn } from '@/lib/utils'
 import { SkillPill } from '@/components/ui/SkillPill'
@@ -68,6 +69,16 @@ export function MatchDetailPanel({ match }: MatchDetailProps) {
              >
                 <Route className="mr-2 w-5 h-5" />
                 Build My Roadmap
+             </Button>
+             <Button
+                asChild
+                variant="outline"
+                className="h-14 px-8 border-white/15 hover:border-primary/40 text-white rounded-2xl font-bold"
+             >
+                <Link href={`/interview/${match.id}`}>
+                  <Mic className="mr-2 w-5 h-5" />
+                  Mock interview
+                </Link>
              </Button>
           </div>
         </div>

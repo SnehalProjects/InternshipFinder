@@ -13,7 +13,8 @@ import { Loader2 } from 'lucide-react'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { Button } from '@/components/ui/button'
 import { SkillPill } from '@/components/ui/SkillPill'
-import { User, Sparkles } from 'lucide-react'
+import { User, Sparkles, Mic } from 'lucide-react'
+import { ProjectSuggester } from '@/components/ProjectSuggester'
 
 type AnalysisMatch = {
   internship_id: string
@@ -79,49 +80,49 @@ export default function DashboardPage() {
           const formattedMatches = (matchesData as any[])
             .filter((m: any) => m.internships?.id)
             .map((m: any) => {
-            const id = m.internships?.id
-            const meta = analysisMatches.find((x) => x.internship_id === id)
-            const loc = m.internships?.location ?? ''
-            const mode: InternshipMode = /hybrid/i.test(loc)
-              ? 'Hybrid'
-              : /remote/i.test(loc)
-                ? 'Remote'
-                : 'On-site'
+              const id = m.internships?.id
+              const meta = analysisMatches.find((x) => x.internship_id === id)
+              const loc = m.internships?.location ?? ''
+              const mode: InternshipMode = /hybrid/i.test(loc)
+                ? 'Hybrid'
+                : /remote/i.test(loc)
+                  ? 'Remote'
+                  : 'On-site'
 
-            const scorePct = meta
-              ? meta.overall_pct
-              : Math.round((m.similarity_score ?? 0) * 100)
+              const scorePct = meta
+                ? meta.overall_pct
+                : Math.round((m.similarity_score ?? 0) * 100)
 
-            return {
-              id,
-              company: m.internships?.company ?? '',
-              role: m.internships?.title ?? '',
-              mode,
-              matchScore: Math.min(100, scorePct),
-              logoColor: '#' + Math.floor(Math.random() * 16777215).toString(16),
-              location: m.internships?.location ?? '',
-              stipend: '—',
-              duration: '—',
-              applyUrl: '#',
-              description: m.internships?.description ?? '',
-              radarData: meta
-                ? [
+              return {
+                id,
+                company: m.internships?.company ?? '',
+                role: m.internships?.title ?? '',
+                mode,
+                matchScore: Math.min(100, scorePct),
+                logoColor: '#' + Math.floor(Math.random() * 16777215).toString(16),
+                location: m.internships?.location ?? '',
+                stipend: '—',
+                duration: '—',
+                applyUrl: '#',
+                description: m.internships?.description ?? '',
+                radarData: meta
+                  ? [
                     { subject: 'Required Match', score: meta.required_match_pct, fullMark: 100 },
                     { subject: 'Preferred Match', score: meta.preferred_match_pct, fullMark: 100 },
                     { subject: 'Semantic Fit', score: meta.semantic_fit_pct, fullMark: 100 },
                   ]
-                : [
+                  : [
                     { subject: 'Skill Match', score: scorePct, fullMark: 100 },
                     { subject: 'Role Match', score: scorePct, fullMark: 100 },
                     { subject: 'Semantic Fit', score: scorePct, fullMark: 100 },
                   ],
-              matchingSkills: meta?.matched_skills ?? [],
-              missingSkills: meta?.missing_skills ?? m.skill_gaps ?? [],
-              bonusSkills: meta?.bonus_skills ?? [],
-              insight: meta?.insight ?? '',
-              roleTag: meta?.role_tag ?? m.internships?.title,
-            }
-          })
+                matchingSkills: meta?.matched_skills ?? [],
+                missingSkills: meta?.missing_skills ?? m.skill_gaps ?? [],
+                bonusSkills: meta?.bonus_skills ?? [],
+                insight: meta?.insight ?? '',
+                roleTag: meta?.role_tag ?? m.internships?.title,
+              }
+            })
 
           formattedMatches.sort((a, b) => b.matchScore - a.matchScore)
           const topFive = formattedMatches.slice(0, 5)
@@ -297,17 +298,34 @@ export default function DashboardPage() {
                     Week-by-week plan from your <strong>missing skills</strong> for{' '}
                     <strong>{selectedMatch.role}</strong> at <strong>{selectedMatch.company}</strong>.
                   </p>
-                  <Button asChild className="rounded-xl font-bold">
-                    <Link
-                      href={`/roadmap/${selectedMatch.id}?${new URLSearchParams({
-                        role: selectedMatch.role,
-                        company: selectedMatch.company,
-                      }).toString()}`}
-                    >
-                      Open roadmap →
-                    </Link>
-                  </Button>
+                  <div className="flex flex-wrap gap-3">
+                    <Button asChild className="rounded-xl font-bold">
+                      <Link
+                        href={`/roadmap/${selectedMatch.id}?${new URLSearchParams({
+                          role: selectedMatch.role,
+                          company: selectedMatch.company,
+                        }).toString()}`}
+                      >
+                        Open roadmap →
+                      </Link>
+                    </Button>
+                    <Button asChild variant="outline" className="rounded-xl font-bold border-white/15">
+                      <Link href={`/interview/${selectedMatch.id}`}>
+                        <Mic className="mr-2 w-4 h-4" />
+                        Mock interview
+                      </Link>
+                    </Button>
+                  </div>
                 </GlassCard>
+              )}
+
+              {selectedMatch && selectedMatch.missingSkills?.length > 0 && (
+                <div className="space-y-2">
+                  <ProjectSuggester
+                    gapAnalysisId={selectedMatch.id}
+                    skillGaps={selectedMatch.missingSkills}
+                  />
+                </div>
               )}
             </motion.div>
           </div>
@@ -316,3 +334,4 @@ export default function DashboardPage() {
     </main>
   )
 }
+
