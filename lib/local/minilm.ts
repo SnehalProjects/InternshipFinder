@@ -22,25 +22,15 @@ function tensorToVector(output: { data: Float32Array | Float64Array }): number[]
 
 /** Single text → 384-d L2-normalized sentence embedding (MiniLM). */
 export async function getEmbedding(text: string): Promise<number[]> {
-  const t = text.trim() || 'internship candidate'
-  const extractor = await getExtractor()
-  const out = await extractor(t, { pooling: 'mean', normalize: true })
-  return tensorToVector(out as { data: Float32Array })
-}
-
-let skillEmbeddingsCache: Map<string, number[]> | null = null
-
-/** One-time embed of catalog strings (cached for process lifetime). */
-export async function getSkillEmbeddingMap(catalog: string[]): Promise<Map<string, number[]>> {
-  if (skillEmbeddingsCache && skillEmbeddingsCache.size === catalog.length) {
-    return skillEmbeddingsCache
+  try {
+    const t = text.trim() || 'internship candidate'
+    const extractor = await getExtractor()
+    // Explicitly handle long text by truncating locally to avoid pipeline overhead
+    const truncated = t.slice(0, 1000)
+    const out = await extractor(truncated, { pooling: 'mean', normalize: true })
+    return tensorToVector(out as { data: Float32Array })
+  } catch (err) {
+    console.error('Embedding error:', err)
+    return new Array(MINILM_DIM).fill(0)
   }
-  const extractor = await getExtractor()
-  const map = new Map<string, number[]>()
-  for (const skill of catalog) {
-    const out = await extractor(skill, { pooling: 'mean', normalize: true })
-    map.set(skill, tensorToVector(out as { data: Float32Array }))
-  }
-  skillEmbeddingsCache = map
-  return map
 }

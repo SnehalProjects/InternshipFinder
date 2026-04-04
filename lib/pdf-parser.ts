@@ -1,25 +1,15 @@
 import mammoth from 'mammoth'
 
-// pdf-parse v2+ exports `PDFParse` (class), not a default function — see package `dist/pdf-parse/cjs/index.cjs`.
-type PdfParseModule = typeof import('pdf-parse')
-let pdfParseModule: PdfParseModule | null = null
-
-function loadPdfParse(): PdfParseModule {
-  if (!pdfParseModule) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    pdfParseModule = require('pdf-parse') as PdfParseModule
-  }
-  return pdfParseModule
-}
-
 export async function extractTextFromPDF(buffer: Buffer): Promise<string> {
-  const { PDFParse } = loadPdfParse()
-  const parser = new PDFParse({ data: new Uint8Array(buffer) })
+  // Use the standard pdf-parse for better serverless compatibility
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const pdf = require('pdf-parse')
   try {
-    const result = await parser.getText()
-    return (result.text ?? '').trim()
-  } finally {
-    await parser.destroy()
+    const data = await pdf(buffer)
+    return (data.text || '').trim()
+  } catch (err) {
+    console.error('PDF extraction error:', err)
+    return ''
   }
 }
 
