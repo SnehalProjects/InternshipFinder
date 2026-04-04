@@ -126,11 +126,11 @@ export function ResumeUpload() {
 
       if (!res.ok) {
         let errorMessage = 'Processing failed'
-        const resText = await res.text() // read once
+        const resText = await res.text()
         if (resText) {
           try {
             const errorData = JSON.parse(resText)
-            errorMessage = errorData?.error || errorMessage
+            errorMessage = errorData?.error || errorData?.message || errorMessage
           } catch (jsonErr) {
             errorMessage = resText
           }

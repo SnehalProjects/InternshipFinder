@@ -6,7 +6,6 @@ const nextConfig: NextConfig = {
     "pdf-parse",
     "@napi-rs/canvas",
     "pdfjs-dist",
-    "@xenova/transformers",
   ],
 };
 
