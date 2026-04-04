@@ -183,6 +183,10 @@ export async function POST(req: NextRequest) {
     })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unexpected server error'
-    return NextResponse.json({ error: message }, { status: 500 })
+    console.error('CRITICAL API ERROR:', err)
+    return NextResponse.json({ 
+      error: `Resume analysis failed: ${message}`,
+      details: err instanceof Error ? err.stack : undefined 
+    }, { status: 500 })
   }
 }

@@ -11,7 +11,15 @@ let extractorPromise: Promise<Extractor> | null = null
 
 function getExtractor(): Promise<Extractor> {
   if (!extractorPromise) {
-    extractorPromise = pipeline('feature-extraction', MODEL_ID) as Promise<Extractor>
+    extractorPromise = (async () => {
+      try {
+        console.log('Loading MiniLM pipeline...')
+        return await pipeline('feature-extraction', MODEL_ID) as Extractor
+      } catch (err) {
+        console.error('Failed to load MiniLM model:', err)
+        throw err
+      }
+    })()
   }
   return extractorPromise
 }
@@ -25,7 +33,7 @@ export async function getEmbedding(text: string): Promise<number[]> {
   try {
     const t = text.trim() || 'internship candidate'
     const extractor = await getExtractor()
-    // Explicitly handle long text by truncating locally to avoid pipeline overhead
+    // Explicitly handle long text by truncating to avoid pipeline overhead
     const truncated = t.slice(0, 1000)
     const out = await extractor(truncated, { pooling: 'mean', normalize: true })
     return tensorToVector(out as { data: Float32Array })
