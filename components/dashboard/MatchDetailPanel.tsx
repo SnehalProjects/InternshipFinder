@@ -6,9 +6,6 @@ import { GlassCard } from '@/components/ui/GlassCard'
 import { Button } from '@/components/ui/button'
 import { ExternalLink, MapPin, DollarSign, Clock, CheckCircle2, XCircle, Route } from 'lucide-react'
 import { Match } from './MatchSidebar'
-import { useState } from 'react'
-import { LoginModal } from '../auth/LoginModal'
-import { useSession } from '@/hooks/useSession'
 import { cn } from '@/lib/utils'
 import { SkillPill } from '@/components/ui/SkillPill'
 
@@ -28,26 +25,16 @@ interface MatchDetailProps {
 }
 
 export function MatchDetailPanel({ match }: MatchDetailProps) {
-  const { isGuest } = useSession()
-  const [showLogin, setShowLogin] = useState(false)
-
   const handleBuildRoadmap = () => {
-    if (isGuest) {
-      setShowLogin(true)
-    } else {
-      // Navigate to roadmap
-      window.location.href = `/roadmap/${match.id}`
-    }
+    const qs = new URLSearchParams({
+      role: match.role,
+      company: match.company,
+    })
+    window.location.assign(`/roadmap/${match.id}?${qs.toString()}`)
   }
 
   return (
     <div className="flex flex-col h-full space-y-6">
-      <LoginModal 
-        isOpen={showLogin} 
-        onClose={() => setShowLogin(false)} 
-        message="Save your roadmap and track your progress towards landing this internship."
-      />
-
       {/* Header Info */}
       <GlassCard className="border-white/5 border-b-primary/20 backdrop-blur-3xl">
         <div className="flex flex-col md:flex-row justify-between gap-6">
@@ -132,12 +119,7 @@ export function MatchDetailPanel({ match }: MatchDetailProps) {
                  </div>
                  <div className="flex flex-wrap gap-3">
                     {match.matchingSkills.map((skill, i) => (
-                       <SkillPill 
-                          key={i}
-                          skill={skill}
-                          level="strong"
-                          matchCount={Math.floor(Math.random() * 5) + 5}
-                       />
+                      <SkillPill key={i} skill={skill} level="strong" />
                     ))}
                  </div>
               </div>
@@ -148,12 +130,7 @@ export function MatchDetailPanel({ match }: MatchDetailProps) {
                  </div>
                  <div className="flex flex-wrap gap-3">
                     {match.missingSkills.map((skill, i) => (
-                       <SkillPill 
-                          key={i}
-                          skill={skill}
-                          level="missing"
-                          matchCount={Math.floor(Math.random() * 3) + 1}
-                       />
+                      <SkillPill key={i} skill={skill} level="missing" />
                     ))}
                  </div>
               </div>
@@ -164,7 +141,7 @@ export function MatchDetailPanel({ match }: MatchDetailProps) {
                  </div>
                  <div className="flex flex-wrap gap-3">
                     {match.bonusSkills.map((skill, i) => (
-                       <SkillPill key={i} skill={skill} level="strong" matchCount={0} />
+                      <SkillPill key={i} skill={skill} level="strong" />
                     ))}
                  </div>
               </div>

@@ -1,13 +1,17 @@
 'use client'
 
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
 import { useSession } from '@/hooks/useSession'
 import { Button } from '@/components/ui/button'
+import { AuthModal } from '@/components/ui/AuthModal'
 import { CircuitBoard } from 'lucide-react'
 
 export function Navbar() {
   const { user, isGuest } = useSession()
+  const [authOpen, setAuthOpen] = useState(false)
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin')
 
   return (
     <motion.nav
@@ -31,17 +35,44 @@ export function Navbar() {
       </div>
 
       <div className="flex items-center gap-4">
+        <AuthModal
+          isOpen={authOpen}
+          onClose={() => setAuthOpen(false)}
+          initialMode={authMode}
+          nextPath="/dashboard"
+        />
         {isGuest ? (
           <>
-            <Button variant="ghost" className="text-text-primary">Log In</Button>
-            <Button className="bg-primary hover:bg-primary/80 text-white shadow-[0_0_15px_rgba(108,99,255,0.4)]">
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-text-primary"
+              onClick={() => {
+                setAuthMode('signin')
+                setAuthOpen(true)
+              }}
+            >
+              Log In
+            </Button>
+            <Button
+              type="button"
+              className="bg-primary hover:bg-primary/80 text-white shadow-[0_0_15px_rgba(108,99,255,0.4)]"
+              onClick={() => {
+                setAuthMode('signup')
+                setAuthOpen(true)
+              }}
+            >
               Get Started
             </Button>
           </>
         ) : (
           <div className="flex items-center gap-3">
-             <span className="text-sm text-text-muted">{user?.email}</span>
-             <Button variant="outline" className="border-primary/30">Dashboard</Button>
+            <span className="text-sm text-text-muted max-w-[160px] truncate" title={user?.email ?? undefined}>
+              {user?.email}
+            </span>
+            <Button asChild variant="outline" className="border-primary/30">
+              <Link href="/dashboard">Dashboard</Link>
+            </Button>
           </div>
         )}
       </div>

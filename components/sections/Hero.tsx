@@ -144,7 +144,12 @@ export function Hero() {
 
   return (
     <section className="relative h-screen flex items-center justify-center overflow-hidden">
-      <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        initialMode="signin"
+        nextPath="/dashboard"
+      />
       
       <canvas ref={canvasRef} className="absolute inset-0 z-0 opacity-40 pointer-events-none" />
       

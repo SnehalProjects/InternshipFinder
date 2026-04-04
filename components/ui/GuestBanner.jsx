@@ -15,7 +15,12 @@ export function GuestBanner() {
 
   return (
     <>
-      <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+        initialMode="signin"
+        nextPath="/dashboard"
+      />
       
       <motion.div
         initial={{ y: -100 }}

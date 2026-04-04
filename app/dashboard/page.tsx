@@ -6,7 +6,6 @@ import { Navbar } from '@/components/landing/Navbar'
 import { PredictedRoleCard } from '@/components/dashboard/PredictedRoleCard'
 import { MatchSidebar, InternshipMode } from '@/components/dashboard/MatchSidebar'
 import { MatchDetailPanel } from '@/components/dashboard/MatchDetailPanel'
-import { SkillGapSummary, SkillGap } from '@/components/dashboard/SkillGapSummary'
 import { TopInternshipMatches } from '@/components/dashboard/TopInternshipMatches'
 import { useSession } from '@/hooks/useSession'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -148,24 +147,6 @@ export default function DashboardPage() {
     return matches.find((m) => m.id === selectedId) ?? matches[0]
   }, [matches, selectedId])
 
-  const skillGaps = useMemo(() => {
-    if (!matches || matches.length === 0) return []
-    const gapCounts: Record<string, number> = {}
-    matches.forEach((m) => {
-      m.missingSkills.forEach((s: string) => {
-        gapCounts[s] = (gapCounts[s] || 0) + 1
-      })
-    })
-    return Object.entries(gapCounts)
-      .map(([name, count]) => ({ name, count, progress: 0, category: 'Technical' }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5)
-  }, [matches])
-
-  const roadmap = profile?.analysis_payload?.roadmap as
-    | { step: number; skill: string; type: string; duration: string; description: string }[]
-    | undefined
-
   const snapshotText = profile?.resume_summary
     ? candidateNarrativeOnly(profile.resume_summary)
     : ''
@@ -239,7 +220,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {(profile.skills ?? []).map((s: string) => (
-                    <SkillPill key={s} skill={s} level="strong" matchCount={0} />
+                    <SkillPill key={s} skill={s} level="strong" />
                   ))}
                 </div>
               </GlassCard>
@@ -307,49 +288,29 @@ export default function DashboardPage() {
                 )}
               </AnimatePresence>
 
-              {roadmap && roadmap.length > 0 && selectedMatch && (
+              {selectedMatch && (
                 <GlassCard className="border-primary/10">
-                  <h4 className="text-sm font-bold uppercase tracking-widest text-text-muted mb-4">
+                  <h4 className="text-sm font-bold uppercase tracking-widest text-text-muted mb-2">
                     Learning roadmap
                   </h4>
                   <p className="text-xs text-text-muted mb-4">
-                    Your next steps toward <strong>{selectedMatch.role}</strong> at{' '}
-                    <strong>{selectedMatch.company}</strong>
+                    Week-by-week plan from your <strong>missing skills</strong> for{' '}
+                    <strong>{selectedMatch.role}</strong> at <strong>{selectedMatch.company}</strong>.
                   </p>
-                  <div className="space-y-4">
-                    {roadmap.map((step) => (
-                      <div
-                        key={step.step}
-                        className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 flex gap-4"
-                      >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary font-bold">
-                          {step.step}
-                        </div>
-                        <div>
-                          <div className="flex flex-wrap gap-2 mb-1">
-                            <span className="text-xs font-bold text-primary">{step.skill}</span>
-                            <span className="text-[10px] uppercase text-text-muted">{step.type}</span>
-                            <span className="text-[10px] text-text-muted">{step.duration}</span>
-                          </div>
-                          <p className="text-sm text-text-muted">{step.description}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <Button asChild className="rounded-xl font-bold">
+                    <Link
+                      href={`/roadmap/${selectedMatch.id}?${new URLSearchParams({
+                        role: selectedMatch.role,
+                        company: selectedMatch.company,
+                      }).toString()}`}
+                    >
+                      Open roadmap →
+                    </Link>
+                  </Button>
                 </GlassCard>
               )}
             </motion.div>
           </div>
-        )}
-
-        {matches.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-          >
-            <SkillGapSummary gaps={skillGaps as SkillGap[]} />
-          </motion.div>
         )}
       </div>
     </main>
