@@ -13,8 +13,10 @@ import { Loader2 } from 'lucide-react'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { Button } from '@/components/ui/button'
 import { SkillPill } from '@/components/ui/SkillPill'
-import { User, Sparkles, Mic } from 'lucide-react'
+import { User, Sparkles, Mic, Route } from 'lucide-react'
+import { AuthModal } from '@/components/ui/AuthModal'
 import { ProjectSuggester } from '@/components/ProjectSuggester'
+import { useRouter } from 'next/navigation'
 
 type AnalysisMatch = {
   internship_id: string
@@ -43,11 +45,13 @@ function candidateNarrativeOnly(summary: string): string {
 }
 
 export default function DashboardPage() {
-  const { user, sessionId } = useSession()
+  const { user, sessionId, isGuest } = useSession()
+  const router = useRouter()
   const [matches, setMatches] = useState<any[]>([])
   const [profile, setProfile] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [isAuthOpen, setIsAuthOpen] = useState(false)
 
   const userId = user?.id || sessionId
 
@@ -133,11 +137,13 @@ export default function DashboardPage() {
           setMatches([])
           setSelectedId(null)
         }
-      } catch (err) {
-        console.error('Data fetch error', err)
-      } finally {
-        setLoading(false)
-      }
+    } catch (err) {
+      console.error('Data fetch error', err)
+      setProfile(null)
+      setMatches([])
+    } finally {
+      setLoading(false)
+    }
     }
 
     fetchData()
@@ -291,6 +297,12 @@ export default function DashboardPage() {
 
               {selectedMatch && (
                 <GlassCard className="border-primary/10">
+                  <AuthModal 
+                    isOpen={isAuthOpen} 
+                    onClose={() => setIsAuthOpen(false)} 
+                    initialMode="signin"
+                    nextPath="/dashboard"
+                  />
                   <h4 className="text-sm font-bold uppercase tracking-widest text-text-muted mb-2">
                     Learning roadmap
                   </h4>
@@ -299,21 +311,35 @@ export default function DashboardPage() {
                     <strong>{selectedMatch.role}</strong> at <strong>{selectedMatch.company}</strong>.
                   </p>
                   <div className="flex flex-wrap gap-3">
-                    <Button asChild className="rounded-xl font-bold">
-                      <Link
-                        href={`/roadmap/${selectedMatch.id}?${new URLSearchParams({
-                          role: selectedMatch.role,
-                          company: selectedMatch.company,
-                        }).toString()}`}
-                      >
-                        Open roadmap →
-                      </Link>
+                    <Button 
+                      className="rounded-xl font-bold"
+                      onClick={() => {
+                        if (isGuest) {
+                          setIsAuthOpen(true)
+                        } else {
+                          const qs = new URLSearchParams({
+                            role: selectedMatch.role,
+                            company: selectedMatch.company,
+                          })
+                          router.push(`/roadmap/${selectedMatch.id}?${qs.toString()}`)
+                        }
+                      }}
+                    >
+                      Open roadmap →
                     </Button>
-                    <Button asChild variant="outline" className="rounded-xl font-bold border-white/15">
-                      <Link href={`/interview/${selectedMatch.id}`}>
-                        <Mic className="mr-2 w-4 h-4" />
-                        Mock interview
-                      </Link>
+                    <Button 
+                      variant="outline" 
+                      className="rounded-xl font-bold border-white/15"
+                      onClick={() => {
+                        if (isGuest) {
+                          setIsAuthOpen(true)
+                        } else {
+                          router.push(`/interview/${selectedMatch.id}`)
+                        }
+                      }}
+                    >
+                      <Mic className="mr-2 w-4 h-4" />
+                      Mock interview
                     </Button>
                   </div>
                 </GlassCard>

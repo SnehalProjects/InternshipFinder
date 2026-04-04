@@ -5,10 +5,14 @@ import { motion } from 'framer-motion'
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, ResponsiveContainer, Tooltip } from 'recharts'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { Button } from '@/components/ui/button'
-import { ExternalLink, MapPin, DollarSign, Clock, CheckCircle2, XCircle, Route, Mic } from 'lucide-react'
+import { MapPin, DollarSign, Clock, CheckCircle2, XCircle, Route, Mic } from 'lucide-react'
 import { Match } from './MatchSidebar'
 import { cn } from '@/lib/utils'
 import { SkillPill } from '@/components/ui/SkillPill'
+import { useSession } from '@/hooks/useSession'
+import { AuthModal } from '@/components/ui/AuthModal'
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 
 interface MatchDetailProps {
   match: Match & {
@@ -26,12 +30,28 @@ interface MatchDetailProps {
 }
 
 export function MatchDetailPanel({ match }: MatchDetailProps) {
+  const { isGuest } = useSession()
+  const router = useRouter()
+  const [isAuthOpen, setIsAuthOpen] = useState(false)
+
   const handleBuildRoadmap = () => {
+    if (isGuest) {
+      setIsAuthOpen(true)
+      return
+    }
     const qs = new URLSearchParams({
       role: match.role,
       company: match.company,
     })
-    window.location.assign(`/roadmap/${match.id}?${qs.toString()}`)
+    router.push(`/roadmap/${match.id}?${qs.toString()}`)
+  }
+
+  const handleMockInterview = () => {
+    if (isGuest) {
+      setIsAuthOpen(true)
+      return
+    }
+    router.push(`/interview/${match.id}`)
   }
 
   return (
@@ -56,13 +76,12 @@ export function MatchDetailPanel({ match }: MatchDetailProps) {
           </div>
           
           <div className="flex flex-col gap-3 shrink-0">
-             <Button 
-                onClick={() => window.open(match.applyUrl, '_blank')}
-                className="h-14 px-8 bg-surface border border-white/10 hover:border-primary/40 text-white rounded-2xl font-bold group"
-             >
-                Apply Now
-                <ExternalLink className="ml-2 w-4 h-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-             </Button>
+             <AuthModal 
+               isOpen={isAuthOpen} 
+               onClose={() => setIsAuthOpen(false)} 
+               initialMode="signin"
+               nextPath="/dashboard"
+             />
              <Button 
                 onClick={handleBuildRoadmap}
                 className="h-14 px-8 bg-primary hover:bg-primary/80 text-white rounded-2xl font-bold shadow-lg shadow-primary/20"
@@ -71,14 +90,12 @@ export function MatchDetailPanel({ match }: MatchDetailProps) {
                 Build My Roadmap
              </Button>
              <Button
-                asChild
+                onClick={handleMockInterview}
                 variant="outline"
                 className="h-14 px-8 border-white/15 hover:border-primary/40 text-white rounded-2xl font-bold"
              >
-                <Link href={`/interview/${match.id}`}>
-                  <Mic className="mr-2 w-5 h-5" />
-                  Mock interview
-                </Link>
+                <Mic className="mr-2 w-5 h-5" />
+                Mock interview
              </Button>
           </div>
         </div>

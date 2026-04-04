@@ -36,9 +36,15 @@ export function useSession() {
 
     const isGuest = !user
 
+    const signOut = async () => {
+        await supabase.auth.signOut()
+        window.location.assign('/')
+    }
+
     return {
         user,
         sessionId,
         isGuest,
+        signOut,
     }
 }

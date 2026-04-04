@@ -1,4 +1,4 @@
-﻿import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import { extractResumeText } from '@/lib/pdf-parser'
 import { extractSkillsFromText } from '@/lib/local/extract-skills'
@@ -106,38 +106,40 @@ export async function POST(req: NextRequest) {
     }
 
     if (effectiveUserId) {
-      const { error: profileErr } = await supabase.from('profiles').upsert({
+      const payload = {
         id: effectiveUserId,
-        skills: extracted.skills,
-        experience_level: extracted.experience_level,
+        skills: extracted.skills ?? [],
+        experience_level: extracted.experience_level ?? 'Software',
         resume_text: resumeText,
         resume_embedding: embedding,
         predicted_role: role.predicted_role,
         resume_summary: extracted.summary,
         role_confidence: role.confidence,
-        alternate_roles: role.alternate_roles,
+        alternate_roles: role.alternate_roles || [],
         analysis_payload: analysisPayload,
         updated_at: new Date().toISOString(),
-      })
+      }
+      const { error: profileErr } = await supabase.from('profiles').upsert(payload)
       if (profileErr) {
         return NextResponse.json({ error: profileErr.message }, { status: 500 })
       }
     } else {
-      const { error: resumeErr } = await supabase.from('resumes').insert({
+      const guestPayload = {
         session_id: sessionId ?? null,
         is_guest: true,
         user_id: null,
         resume_text: resumeText,
         resume_embedding: embedding,
-        skills: extracted.skills,
-        experience_level: extracted.experience_level,
+        skills: extracted.skills ?? [],
+        experience_level: extracted.experience_level ?? 'Software',
         predicted_role: role.predicted_role,
         resume_summary: extracted.summary,
         role_confidence: role.confidence,
-        alternate_roles: role.alternate_roles,
+        alternate_roles: role.alternate_roles || [],
         analysis_payload: analysisPayload,
         created_at: new Date().toISOString(),
-      })
+      }
+      const { error: resumeErr } = await supabase.from('resumes').insert(guestPayload)
       if (resumeErr) {
         return NextResponse.json({ error: resumeErr.message }, { status: 500 })
       }

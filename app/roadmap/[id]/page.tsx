@@ -4,10 +4,22 @@ import { Suspense } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { Navbar } from '@/components/landing/Navbar'
 import { RoadmapScreen } from '@/components/roadmap/RoadmapScreen'
+import { useSession } from '@/hooks/useSession'
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 
 function RoadmapPageInner() {
+  const { isGuest } = useSession()
+  const router = useRouter()
   const params = useParams()
   const search = useSearchParams()
+
+  useEffect(() => {
+    if (isGuest) {
+      router.push('/')
+    }
+  }, [isGuest, router])
+
   const id = typeof params?.id === 'string' ? params.id : Array.isArray(params?.id) ? params.id[0] : ''
   const roleLabel = search.get('role') || 'this internship'
   const companyLabel = search.get('company') || ''

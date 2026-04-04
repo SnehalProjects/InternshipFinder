@@ -8,6 +8,7 @@ import { Navbar } from '@/components/landing/Navbar'
 import { MockInterviewer } from '@/components/MockInterviewer'
 import { Button } from '@/components/ui/button'
 import { useSession } from '@/hooks/useSession'
+import { useRouter } from 'next/navigation'
 
 type AnalysisMatch = {
   internship_id: string
@@ -64,7 +65,16 @@ function buildSkillsList(
 }
 
 function InterviewPageInner() {
+  const { user, sessionId, isGuest } = useSession()
+  const router = useRouter()
   const params = useParams()
+
+  useEffect(() => {
+    if (isGuest) {
+      router.push('/')
+    }
+  }, [isGuest, router])
+
   const internshipId =
     typeof params?.internshipId === 'string'
       ? params.internshipId
@@ -72,7 +82,6 @@ function InterviewPageInner() {
         ? params.internshipId[0]
         : ''
 
-  const { user, sessionId } = useSession()
   const userId = user?.id || sessionId
 
   const [loading, setLoading] = useState(true)
