@@ -35,7 +35,7 @@ export function MatchDetailPanel({ match }: MatchDetailProps) {
   }
 
   return (
-    <div className="flex flex-col h-full space-y-6">
+    <div className="flex flex-col space-y-6">
       {/* Header Info */}
       <GlassCard className="border-white/5 border-b-primary/20 backdrop-blur-3xl">
         <div className="flex flex-col md:flex-row justify-between gap-6">
@@ -84,7 +84,7 @@ export function MatchDetailPanel({ match }: MatchDetailProps) {
         </div>
       </GlassCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-grow">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Radar Match Chart */}
         <GlassCard className="flex flex-col">
           <h4 className="text-sm font-bold uppercase tracking-widest text-text-muted mb-6">Match Breakdown</h4>

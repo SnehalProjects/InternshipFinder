@@ -254,7 +254,7 @@ export default function DashboardPage() {
         </motion.div>
 
         {matches.length > 0 && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:min-h-[700px]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 h-fit">
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
@@ -282,7 +282,7 @@ export default function DashboardPage() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.98 }}
                     transition={{ duration: 0.4 }}
-                    className="h-full"
+                    className="h-fit"
                   >
                     <MatchDetailPanel match={selectedMatch as any} />
                   </motion.div>
